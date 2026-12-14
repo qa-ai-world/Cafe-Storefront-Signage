@@ -1,0 +1,50 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<title>مرجع خط اللافتة</title>
+<style>body{max-width:800px;margin:5% auto;padding:20px;background:#f2efe6;color:#183d32;font:18px system-ui}input,button{font:inherit;padding:10px;margin:10px}canvas{width:100%;background:white}button{background:#183d32;color:white;border:none}</style>
+<h1>مرجع خط اللافتة</h1>
+<label>اسم المقهى <input id="titleInput" value="ذى جرين روم كافيه" dir="auto"></label><br>
+<label>ملف الخط <input type="file" id="fontInput" accept=".otf,.ttf"></label>
+<p id="statusText">اختر الخط من جهازك. تتم المعالجة محليًا.</p>
+<canvas id="preview" width="3000" height="600"></canvas>
+<button id="save" disabled>تنزيل مرجع PNG</button>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+let face
+function draw(){
+  ctx.clearRect(0,0,3000,600)
+  save.disabled=true
+  if(!face || !titleInput.value.trim()) return
+  ctx.direction=getComputedStyle(titleInput).direction
+  ctx.textAlign='center'
+  ctx.font='320px Sign'
+  const m=ctx.measureText(titleInput.value)
+  const h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent
+  const scale=Math.min(1,2750/Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight),480/h)
+  ctx.save()
+  ctx.translate(1500,300)
+  ctx.scale(scale,scale)
+  ctx.fillText(titleInput.value,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)
+  ctx.restore()
+  save.disabled=false
+}
+fontInput.onchange=async()=>{
+  if(face) document.fonts.delete(face)
+  face=null
+  draw()
+  fontInput.disabled=true
+  try{
+    face=await new FontFace('Sign',await fontInput.files[0].arrayBuffer()).load()
+    document.fonts.add(face)
+    statusText.textContent='راجع الحروف والنقاط قبل التنزيل.'
+    draw()
+  }catch{statusText.textContent='تعذّر تحميل الخط. اختر ملفًا صالحًا.'}
+  finally{fontInput.disabled=false}
+}
+titleInput.oninput=draw
+save.onclick=()=>{
+  const link=document.createElement('a')
+  link.download='lettering.png'
+  link.href=canvas.toDataURL()
+  link.click()
+}
+</script></html>
